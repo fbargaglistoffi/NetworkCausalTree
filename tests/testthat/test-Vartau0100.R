@@ -1,15 +1,18 @@
-test_that("Vartau0100 runs without errors", {
-  set.seed(100)
-  
-  N  <- 6
-  W  <- c(0,1,0,1,0,1)
-  G  <- c(0,0,1,1,0,1)
-  Y  <- 1 + W + G + rnorm(N, 0, 0.05)
-  p  <- rep(0.5, N)
-  Ne <- rep(1, N)
-  Ne_list <- list(2,1,4,3,6,5)
-  
-  res <- Vartau0100(N,Y,W,G,p,Ne,Ne_list)
-  
-  expect_true(is.numeric(res) || is.na(res))
+test_that("Vartau0100 computes variance on a realizable network", {
+  N <- 8
+  W <- c(0, 0, 1, 0, 0, 1, 1, 1)
+  Ne_list <- list(2, 1, 4, 3, 6, 5, 8, 7)
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
+  Y <- 1 + W + G
+  p <- rep(0.5, N)
+  Ne <- lengths(Ne_list)
+
+  # Four dyads give two units in every observed joint exposure cell.
+  expect_equal(G, c(0, 0, 0, 1, 1, 0, 1, 1))
+  expect_equal(as.numeric(table(W, G)), rep(2, 4))
+
+  res <- Vartau0100(N, Y, W, G, p, Ne, Ne_list)
+
+  # Vary01 = 128, Vary00 = 48, and Covy(01,00) = -40.
+  expect_equal(res, (128 + 48 - 2 * (-40)) / N^2)
 })
