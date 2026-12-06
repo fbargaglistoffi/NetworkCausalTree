@@ -1,27 +1,32 @@
 test_that("compute_effects_nct runs on tiny tree and returns valid output", {
-  set.seed(100)
-
-  N <- 6
-  W <- c(0,1,0,1,0,1)
-  G <- c(0,0,1,1,0,1)
-  Y <- 1 + W + G + rnorm(N, 0, 0.05)
+  N <- 16
+  W <- rep(c(0, 0, 1, 1), 4)
+  # Some dyads cross the leaf boundary, so derive G on the full network.
+  Ne_list <- as.list(c(5, 3, 2, 8, 1, 7, 6, 4,
+                       13, 11, 10, 16, 9, 15, 14, 12))
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
+  Y <- 1 + W + G
   p <- rep(0.5, N)
-  Ne <- rep(1, N)
-  Ne_list <- list(2,1,4,3,6,5)
+  Ne <- lengths(Ne_list)
 
-  X <- matrix(1:6, ncol = 1)
+  expect_equal(G, rep(c(0, 1, 0, 1), 4))
+
+  X <- matrix(c(rep(0, 12), rep(1, 4)), ncol = 1)
   colnames(X) <- "X.1"
 
   nct_partition <- data.frame(
-    NODE = c(1,2),
-    OF = c(0,0.2),
-    NOBS = c(N, 3),
-    FILTER = c(NA, "data_tree$X.1 >= 3"),
-    TERMINAL = c("PARENT", "LEAF")
+    NODE = c(1, 2, 3),
+    OF = c(0, 0.2, 0.2),
+    NOBS = c(N, 12, 4),
+    FILTER = c(NA, "data_tree$X.1 < 1", "data_tree$X.1 >= 1"),
+    TERMINAL = c("SPLIT", "LEAF", "LEAF")
   )
 
   output <- "estimation"
-  minsize <- 1
+  # All four exposure cells are present; only the smaller leaf is below minsize.
+  minsize <- 2
+  expect_equal(as.numeric(table(W[1:12], G[1:12])), rep(3, 4))
+  expect_equal(as.numeric(table(W[13:16], G[13:16])), rep(1, 4))
 
   expect_warning(
     result <- compute_effects_nct(
@@ -37,7 +42,8 @@ test_that("compute_effects_nct runs on tiny tree and returns valid output", {
 
   expect_s3_class(result, "data.frame")
 
-  expect_gte(nrow(result), 1)
+  expect_equal(nrow(result), 3)
+  expect_equal(result$NOBS_EST, c(16, 12, 4))
 
   required_columns <- c("NODE","FILTER","TERMINAL","NOBS_TR","NOBS_EST",
                         "EFF1000_EST","SE1000_EST","CI1000_LOWER","CI1000_UPPER",
@@ -57,6 +63,9 @@ test_that("compute_effects_nct runs on tiny tree and returns valid output", {
     lower <- result[[paste0("CI", effect, "_LOWER")]]
     upper <- result[[paste0("CI", effect, "_UPPER")]]
 
+    # With pi = 1/4 and balanced cells in each node, every HT contrast is 1.
+    expect_equal(est, rep(1, 3))
+    expect_true(all(is.finite(se)))
     expect_equal(lower, est - 1.96 * se)
     expect_equal(upper, est + 1.96 * se)
   }
