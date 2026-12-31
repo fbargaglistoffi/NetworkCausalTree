@@ -2,15 +2,18 @@ test_that("compute_OF_Split runs on tiny data and returns valid structure", {
   
   N <- 8
   W <- c(0,0,1,1, 0,0,1,1)
-  G <- c(0,1,0,1, 0,1,0,1)
+  # Dyads may cross the candidate split: G uses the full network.
+  Ne_list <- list(5, 3, 2, 8, 1, 7, 6, 4)
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
   Y <- c(1,2,3,4, 5,6,7,8)
   X <- matrix(c(1,1,1,1, 3,3,3,3), ncol=1)
   colnames(X) <- "X.1"
-  Ne <- rep(1, N)
-  Ne_list <- list(2,1,4,3,6,5,8,7)
+  Ne <- lengths(Ne_list)
   p <- rep(0.5, N)
+
+  expect_equal(G, rep(c(0, 1, 0, 1), 2))
   
-  pe <- compute_population_effects(N, W, G, Y, p, Ne)
+  pe <- compute_population_effects(N, W, G, Y, p, Ne_list)
   
   result <- compute_OF_Split(
     method = "singular",
@@ -27,6 +30,8 @@ test_that("compute_OF_Split runs on tiny data and returns valid structure", {
   expect_true(result[1] >= 0)
   expect_true(result[2] %in% X)
   expect_true(is.character(result[3]) && nchar(result[3]) > 0)
+  # Each child's HT1000 is (3 - 1) or (7 - 5), with pi = 1/4.
+  expect_equal(as.numeric(result["of"]), 4)
 })
 
 test_that("compute_OF_Split uses sample-size-weighted objectives", {
@@ -37,13 +42,16 @@ test_that("compute_OF_Split uses sample-size-weighted objectives", {
   
   W <- c(0, 0, 1, 1, 0, 0, 1, 1,
          0, 1, 0, 1)
-  G <- c(0, 1, 0, 1, 0, 1, 0, 1,
-         0, 0, 1, 1)
   Y <- seq_len(n)
   
   p <- rep(0.5, n)
-  Ne_list <- replicate(n, integer(0), simplify = FALSE)
+  # The 00 and 11 units form triangles; the 01/10 units form dyads.
+  Ne_list <- list(c(5, 9), 3, 2, c(8, 12), c(1, 9), 7,
+                  6, c(4, 12), c(1, 5), 11, 10, c(4, 8))
   Ne <- lengths(Ne_list)
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
+
+  expect_equal(G, c(0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1))
   
   result <- compute_OF_Split(
     method = "singular",
@@ -72,7 +80,11 @@ test_that("compute_OF_Split uses sample-size-weighted objectives", {
     total_variance = 1, nleafs = 2
   )
   
-  expected <- (8 / 12) * left_of + (4 / 12) * right_of
+  # pi(10) = 1/4, pi(00) = 1/8. The leaf effects are
+  # [4*(3+7) - 8*(1+5)]/8 = -1 and [4*10 - 8*9]/4 = -8.
+  expect_equal(left_of, 1)
+  expect_equal(right_of, 64)
+  expected <- (8 / 12) * 1 + (4 / 12) * 64
   
   expect_equal(as.numeric(result["of"]), expected)
 })

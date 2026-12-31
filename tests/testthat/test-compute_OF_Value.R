@@ -10,7 +10,7 @@ test_that("compute_OF_Value works for singular case on tiny example", {
   p  <- c(0.5, 0.8, 0.2)
 
   W <- c(1,0,1)
-  G <- c(0,1,0)
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
 
   Y <- c(10, 5, 15)
   
@@ -36,6 +36,7 @@ test_that("compute_OF_Value works for singular case on tiny example", {
   expect_equal(result, expected, tolerance = 1e-8)
 })
 
+# These error-path tests stop at argument validation, before using network data.
 test_that("compute_OF_Value stops when population_effects contains zero in composite method", {
   expect_error(
     compute_OF_Value("composite", 1, 0, 0, 0, N = 3,

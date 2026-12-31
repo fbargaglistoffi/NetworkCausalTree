@@ -1,15 +1,16 @@
 test_that("identify_partitions_nct runs without error and returns a tree dataframe", {
   set.seed(100)
   
-  N <- 6
-  W <- c(0,1,0,1,0,1)
-  G <- c(0,0,1,1,0,1)
+  N <- 8
+  W <- c(0, 0, 1, 0, 0, 1, 1, 1)
+  Ne_list <- list(2, 1, 4, 3, 6, 5, 8, 7)
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
   Y <- 1 + W + G + rnorm(N, 0, 0.1)
   p <- rep(0.5, N)
-  Ne <- rep(1, N)
-  Ne_list <- list(2,1,4,3,6,5)
+  Ne <- lengths(Ne_list)
+  expect_equal(as.numeric(table(W, G)), rep(2, 4))
   
-  X <- matrix(1:6, ncol = 1)
+  X <- matrix(seq_len(N), ncol = 1)
   colnames(X) <- "X.1"
   
   population_effects <- rep(1,4)

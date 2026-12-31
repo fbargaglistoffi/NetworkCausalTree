@@ -31,17 +31,22 @@ test_that("EffTau1000 preserves full-network probabilities in a leaf", {
     c(1)
   )
   
-  W <- c(1, 0)
-  G <- c(0, 0)
-  Y <- c(2, 3)
+  W_full <- c(1, 0, 0)
+  G_full <- vapply(Ne_list, function(ids) as.integer(any(W_full[ids] == 1)), integer(1))
+  Y_full <- c(2, 3, 0)
+  unit_ids <- c(1, 2)
+
+  expect_equal(G_full, c(0, 1, 1))
   
   result <- EffTau1000(
-    N = 2, W = W, G = G, Y = Y,
+    N = 2, W = W_full[unit_ids], G = G_full[unit_ids], Y = Y_full[unit_ids],
     p = p, Ne_list = Ne_list,
-    unit_ids = c(1, 2)
+    unit_ids = unit_ids
   )
   
-  expected <- (2 / 0.02 - 3 / 0.4) / 2
+  # Unit 2 is exposed to treated neighbor 1, so it is not in the 00 cell.
+  # Only unit 1 contributes: pi_1(1,0) = 0.2 * 0.5 * 0.2 = 0.02.
+  expected <- (2 / 0.02) / 2
   
   expect_equal(result, expected)
 })
@@ -56,8 +61,10 @@ test_that("EffTau1000 preserves probabilities after subsetting", {
   )
   
   W <- c(1, 0, 0)
-  G <- c(0, 0, 0)
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
   Y <- c(2, 3, 0)
+
+  expect_equal(G, c(0, 1, 1))
   
   full_result <- EffTau1000(
     N = 3, W = W, G = G, Y = Y,
@@ -70,6 +77,8 @@ test_that("EffTau1000 preserves probabilities after subsetting", {
     unit_ids = c(1, 2)
   )
   
+  expect_equal(full_result, 100 / 3)
+  expect_equal(leaf_result, 50)
   expect_equal(full_result * 3, leaf_result * 2)
 })
 
@@ -186,7 +195,7 @@ test_that("Vary handles zero joint exposure probabilities", {
   Ne <- c(1, 2, 1)
   
   W <- c(1, 0, 1)
-  G <- c(0, 1, 0)
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
   Y <- c(2, 3, 4)
   
   result <- Vary(
@@ -213,7 +222,7 @@ test_that("Covy applies zero-probability correction correctly", {
   Ne <- rep(1, 8)
   
   W <- c(1, 0, 1, 0, 0, 0, 0, 0)
-  G <- c(0, 1, 0, 1, 0, 0, 0, 0)
+  G <- vapply(Ne_list, function(ids) as.integer(any(W[ids] == 1)), integer(1))
   Y <- rep(1, 8)
   
   result <- Covy(
@@ -570,7 +579,7 @@ test_that("Vary and Covy preserve neighbors outside the leaf", {
   Ne <- lengths(Ne_list)
   
   W_full <- c(0, 1, 0)
-  G_full <- c(0, 0, 1)
+  G_full <- vapply(Ne_list, function(ids) as.integer(any(W_full[ids] == 1)), integer(1))
   Y_full <- c(2, 4, 6)
   
   unit_ids <- c(1, 2)
@@ -623,7 +632,7 @@ test_that("Vary accounts for shared neighbors outside the leaf", {
   p <- rep(0.5, 3)
   
   W_full <- c(0, 0, 0)
-  G_full <- c(0, 0, 0)
+  G_full <- vapply(Ne_list, function(ids) as.integer(any(W_full[ids] == 1)), integer(1))
   Y_full <- c(2, 4, 6)
   
   unit_ids <- c(1, 2)
