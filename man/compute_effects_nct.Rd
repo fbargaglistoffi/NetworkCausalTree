@@ -42,14 +42,14 @@ where each element i contains the IDs of the direct neighbors of unit i}
 
 \item{p}{N x 1 vector, Probability to be assigned to the active individual intervention}
 
-\item{minsize}{minimum number of observations for each level of the joint intervention
-to be required in the leafs}
+\item{minsize}{Minimum cell size used to screen discovery splits and to
+warn about limited representation in the held-out estimation sample.}
 
 \item{unit_ids}{Original network indices of the observations in W, G, and Y}
 }
 \value{
 A data.frame describing the obtained Network Causal Trees.
-Each row represents a partition (of a specific tree) with 10/14 entries.
+Each row represents a partition of the estimated tree.
 Columns summary:
 \itemize{
 \item \code{OF}: value of the OF in the corresponding partition,
@@ -60,13 +60,31 @@ Columns summary:
 \item \code{EFF1101_EST}: estimated 1101 effects in the partitions,
 \item \code{EFF1110_EST}: estimated 1110 effects in the partitions,
 \item \code{EFF0100_EST}: estimated 0100 effects in the partitions.
-Additional columns summary (only if output = "Estimation"):
-\item \code{SETAU1000_EST}: estimated std. error of the 1000 effect in the partition,
-\item \code{SETAU1101_EST}: estimated std. error of the 1101 effect in the partition,
-\item \code{SETAU1110_EST}: estimated std. error of the 1110 effect in the partition,
-\item \code{SETAU0100_EST}: estimated std. error of the 0100 effect in the partition.
+Additional columns summary (only if output = "estimation"):
+\item \code{SE1000_EST}, \code{SE1101_EST}, \code{SE1110_EST}, \code{SE0100_EST}: estimated
+standard errors, or \code{NA} when the relevant exposure groups are absent.
+\item \code{CI1000_LOWER}, \code{CI1000_UPPER}, and analogous columns for the other
+contrasts: approximate 95\% Wald interval bounds, or \code{NA} when unavailable.
 }
 }
 \description{
 Computes the estimates in all the partitions identified by the Network Causal Tree
+}
+\details{
+Every estimation node, including the root, is checked against all four
+joint exposure cells, retaining zero counts for absent levels.
+A warning identifies the node and its counts when a cell is absent or
+below \code{minsize}. Discovery-stage cell sizes do not guarantee the same
+representation in the held-out sample. These diagnostics preserve the
+original honest split and discovered partition.
+
+For a nonempty node, the Horvitz--Thompson point estimates are retained.
+With \code{output = "estimation"}, a contrast's reported standard error and
+both Wald interval bounds are \code{NA} if either of its two exposure groups
+is absent. The warning identifies those groups and affected contrasts.
+This is a reporting safeguard for the realized sample, not a statement
+that the point estimator or the design exposure probabilities are undefined.
+Small positive cell counts below \code{minsize} trigger a warning but do not
+by themselves suppress intervals. Empty nodes have \code{NA} effect estimates,
+standard errors, and intervals. The raw variance routines are unchanged.
 }

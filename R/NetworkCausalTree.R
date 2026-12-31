@@ -33,12 +33,31 @@
 #' least one neighbor per unit imply positive marginal probabilities for
 #' all four exposure states. Zero joint probabilities for pairs can still
 #' occur and are handled by the conservative variance calculations.
+#'
+#' Positive design probabilities do not guarantee that every exposure group
+#' is observed in a realized estimation sample. All four cell counts are
+#' checked at the root and every subsequent estimation node. A warning
+#' identifies the node and its counts when a group is absent or a count is
+#' below `minsize`. The minimum cell sizes used to accept discovery splits
+#' do not guarantee the same representation in the held-out sample.
+#' These diagnostics preserve the original honest split and discovered partition.
+#'
+#' For a nonempty node, the Horvitz--Thompson point estimate is retained even
+#' if a relevant exposure group is absent. In estimation mode, the reported
+#' standard error and both Wald interval bounds for that contrast are `NA`,
+#' with an explicit warning identifying the missing groups and affected contrasts.
+#' A missing group does not suppress intervals for contrasts that do not
+#' involve it. Small positive counts below `minsize` trigger a warning but
+#' do not by themselves suppress intervals. Empty nodes have `NA` estimates,
+#' standard errors, and intervals. The intervals remain pointwise, approximate
+#' Wald intervals; representation of all groups is not a guarantee of coverage.
 #' @param K N x 1 Cluster Membership vector.
 #' @param p N x 1 Probability to be assigned to the active individual
 #' intervention vector.
 #' @param ratio_disc Ratio of clusters to be assigned to the discovery set only.
-#' @param minsize Minimum number of observations for each level of the joint
-#' intervention to be required in the leafs
+#' @param minsize Minimum number of observations in each joint exposure cell
+#' when accepting discovery splits. Also used as a diagnostic threshold for
+#' the realized held-out estimation sample; see Details.
 #' @param depth Depth of the tree.
 #' @param method Method to compute the objective function: "singular" for NCT
 #' targeted to one single effect; "composite" for NCT targeted to multiple

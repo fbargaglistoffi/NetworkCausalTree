@@ -78,7 +78,7 @@ test_that("NOBS_EST at root matches held-out estimation sample size", {
   expected_nobs_est <- sum(d$K %in% clusters_est)
   
   set.seed(200)
-  fit <- NetworkCausalTree(
+  expect_warning(fit <- NetworkCausalTree(
     Y = d$Y,
     W = d$W,
     X = d$X,
@@ -90,7 +90,7 @@ test_that("NOBS_EST at root matches held-out estimation sample size", {
     depth = 1,
     minsize = 20,
     ratio_disc = ratio_disc
-  )
+  ), "subpopulations not sufficiently represented in estimation node 1")
   
   root_idx <- which(fit$FILTER == "NA")
   

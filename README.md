@@ -38,6 +38,14 @@ Thus, \(G_i = 1\) if unit \(i\) has at least one treated neighbor, and \(G_i = 0
 
 `A` must be a finite binary, symmetric adjacency matrix with a zero diagonal and no between-cluster edges. Assignment positivity (\(0<p_i<1\)) is distinct from exposure positivity: an isolated unit can never have \(G_i=1\). Because `NetworkCausalTree()` reports all four contrasts, it rejects networks containing isolated units, including when the splitting criterion targets only effect 1000. It does not silently remove units or change the target population. Under independent Bernoulli assignment, the supported no-isolates input domain gives each unit positive marginal probability of all four exposure states; zero joint probabilities for pairs remain possible and are handled by the variance routines.
 
+### Estimation-sample representation
+
+`minsize` screens candidate splits during discovery. Realized counts in the held-out estimation sample can be smaller, even when every exposure state has positive design probability. The package checks all four `(W,G)` cells at the root and every subsequent estimation node, including zero counts for absent groups. Warnings identify the node, its exposure counts, and any missing groups.
+
+For a nonempty node, the Horvitz–Thompson point estimates are retained. With `output = "estimation"`, a contrast's reported standard error and both Wald interval bounds are `NA` when either exposure group entering that contrast is absent. The warning identifies the affected contrasts. Other contrasts retain their usual calculations when their own groups are represented. Small positive cell counts below `minsize` trigger a warning but do not by themselves suppress intervals. Empty nodes have `NA` point estimates and uncertainty outputs.
+
+These diagnostics preserve the original honest split and discovered partition. The intervals remain pointwise, approximate Wald intervals; having observations in all four cells is not a guarantee of coverage.
+
 ## Examples
 
 ### Example 1
